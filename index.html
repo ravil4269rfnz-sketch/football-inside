@@ -45,9 +45,15 @@ document.querySelectorAll('[data-go]').forEach(t=>{const go=()=>document.querySe
 async function loadFootballNews(targetId, transfersOnly=false){
  const out=document.getElementById(targetId);out.textContent='Загрузка публикаций…';
  try{
-  const response=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/all/news');
-  if(!response.ok)throw Error('HTTP '+response.status);
-  const data=await response.json();let items=(data.articles||[]);
+  const leagues=['eng.1','esp.1','ita.1','ger.1','fra.1','uefa.champions'];
+  const feeds=await Promise.all(leagues.map(async league=>{
+   const response=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+league+'/news?limit=20');
+   if(!response.ok)throw Error('HTTP '+response.status);
+   return response.json();
+  }));
+  let items=feeds.flatMap(data=>data.articles||[]);
+  const seen=new Set();items=items.filter(a=>{const key=a.links?.web?.href||a.headline;if(seen.has(key))return false;seen.add(key);return true;});
+  items.sort((a,b)=>new Date(b.published||b.lastModified||0)-new Date(a.published||a.lastModified||0));
   if(transfersOnly)items=items.filter(a=>/transfer|signing|signs|deal|loan|joins|departure|move|переход|трансфер/i.test((a.headline||'')+' '+(a.description||'')));
   out.replaceChildren();
   if(!items.length){out.textContent=transfersOnly?'Свежих публикаций о трансферах в этой ленте сейчас нет.':'Публикации пока не найдены.';return;}
