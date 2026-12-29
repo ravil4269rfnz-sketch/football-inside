@@ -32,6 +32,7 @@ select,input{display:block;width:100%;background:#18291f;color:#f2f7f3;border:1p
 </section>
 <section id="news" class="page hidden"><div class="topline"><div><div class="eyebrow">WORLD FOOTBALL</div><h1>Новости</h1></div><button class="action" id="loadnews">Обновить</button></div><div id="newslist" class="notice">Нажмите «Обновить», чтобы загрузить публикации.</div><p class="muted">Источник: ESPN. Публикации открываются на сайте первоисточника.</p></section>
 <section id="matches" class="page hidden"><div class="eyebrow">FIXTURES & RESULTS</div><h1>Матчи</h1><div class="card"><label for="league">Турнир</label><select id="league"><option value="uefa.champions">Лига чемпионов</option><option value="eng.1">Англия — Премьер-лига</option><option value="esp.1">Испания — Ла Лига</option><option value="ita.1">Италия — Серия А</option><option value="ger.1">Германия — Бундеслига</option><option value="fra.1">Франция — Лига 1</option></select><label for="matchdate">Дата</label><input type="date" id="matchdate"><button class="action" id="loadmatches">Показать матчи</button></div><div id="matchlist" class="notice">Выберите турнир и дату.</div><p class="muted">Источник: ESPN. Доступность данных зависит от источника.</p></section>
+<section id="favorites" class="page hidden"><div class="topline"><div><div class="eyebrow">YOUR FOOTBALL DESK</div><h1>Избранное</h1></div><button class="action" id="clearfavorites">Очистить</button></div><div id="favoriteslist" class="notice">Сохраняйте интересные новости кнопкой «☆ В избранное».</div><p class="muted">Сохранённые публикации хранятся на этом устройстве.</p></section>
 <section id="transfers" class="page hidden"><div class="topline"><div><div class="eyebrow">TRANSFER CENTER</div><h1>Трансферы</h1></div><button class="action" id="loadtransfers">Обновить</button></div><div id="transferlist" class="notice">Загрузите свежие публикации. Материалы о переходах будут отобраны по теме и помечены как сообщения СМИ, а не как подтверждённые сделки.</div><p class="muted">Источник: ESPN. Слухи не считаются подтверждёнными трансферами.</p></section>
 <section id="stats" class="page hidden"><div class="eyebrow">DATA & INSIGHT</div><h1>Аналитика</h1>
 <div class="card"><h2>Таблица чемпионата</h2><label for="tableleague">Выберите турнир</label><select id="tableleague"><option value="eng.1">Англия — Премьер-лига</option><option value="esp.1">Испания — Ла Лига</option><option value="ita.1">Италия — Серия А</option><option value="ger.1">Германия — Бундеслига</option><option value="fra.1">Франция — Лига 1</option><option value="uefa.champions">Лига чемпионов</option></select><button class="action" id="loadtable">Загрузить таблицу</button></div>
@@ -50,7 +51,7 @@ select,input{display:block;width:100%;background:#18291f;color:#f2f7f3;border:1p
 </section>
 </main>
 <nav>
-<button class="active" data-page="home"><strong>⌂</strong>Главная</button><button data-page="news"><strong>▤</strong>Новости</button><button data-page="matches"><strong>⚽</strong>Матчи</button><button data-page="transfers"><strong>⇄</strong>Трансферы</button><button data-page="stats"><strong>▥</strong>Аналитика</button>
+<button class="active" data-page="home"><strong>⌂</strong>Главная</button><button data-page="news"><strong>▤</strong>Новости</button><button data-page="matches"><strong>⚽</strong>Матчи</button><button data-page="transfers"><strong>⇄</strong>Трансферы</button><button data-page="stats"><strong>▥</strong>Аналитика</button><button data-page="favorites"><strong>★</strong>Избранное</button>
 </nav>
 <script>
 const buttons=[...document.querySelectorAll('nav button')],pages=[...document.querySelectorAll('.page')];
@@ -229,6 +230,31 @@ document.getElementById('loadleaders').addEventListener('click',async()=>{
   if(!out.children.length)throw Error('Empty leaders');
  }catch(error){out.textContent='Статистика игроков для этого турнира сейчас недоступна у источника. Попробуйте другой чемпионат или повторите позже.';}
 });
+function getSavedNews(){try{return JSON.parse(localStorage.getItem('footballInsideSavedNews')||'[]');}catch(e){return[];}}
+function setSavedNews(items){try{localStorage.setItem('footballInsideSavedNews',JSON.stringify(items));}catch(e){}}
+function renderSavedNews(){
+ const out=document.getElementById('favoriteslist'),items=getSavedNews();out.replaceChildren();
+ if(!items.length){out.textContent='Пока ничего не сохранено. Добавляйте новости в избранное из ленты.';return;}
+ items.forEach(item=>out.append(makeNewsCard(item,false)));
+}
+function makeNewsCard(a,allowSave=true){
+ const card=document.createElement('article');card.className='card';
+ const meta=document.createElement('div');meta.className='meta';meta.textContent=a.sourceLabel||'НОВОСТИ МИРОВОГО ФУТБОЛА';card.append(meta);
+ const h=document.createElement('h3');h.textContent=a.headline||'Без заголовка';card.append(h);
+ if(a.description){const p=document.createElement('p');p.textContent=a.description;card.append(p);}
+ const url=a.url||a.links?.web?.href||a.links?.api?.news?.href||'#';
+ const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Читать источник ↗';link.style.cssText='display:inline-block;margin-top:10px;color:var(--green);font-weight:700;text-decoration:none';card.append(link);
+ const saved=getSavedNews().some(x=>x.url===url);
+ const save=document.createElement('button');save.className='action';save.style.marginLeft='8px';save.textContent=saved?'★ Сохранено':'☆ В избранное';
+ save.addEventListener('click',()=>{
+  let items=getSavedNews();
+  if(items.some(x=>x.url===url)){items=items.filter(x=>x.url!==url);save.textContent='☆ В избранное';}
+  else{items.unshift({headline:a.headline||'Без заголовка',description:a.description||'',url,sourceLabel:a.sourceLabel||'НОВОСТИ МИРОВОГО ФУТБОЛА',savedAt:Date.now()});save.textContent='★ Сохранено';}
+  setSavedNews(items);if(document.getElementById('favorites').classList.contains('hidden')===false)renderSavedNews();
+ });
+ if(allowSave)card.append(save);
+ return card;
+}
 async function loadFootballNews(targetId, transfersOnly=false){
  const out=document.getElementById(targetId);out.textContent='Загрузка публикаций…';
  try{
@@ -247,18 +273,16 @@ async function loadFootballNews(targetId, transfersOnly=false){
   out.replaceChildren();
   if(!items.length){out.textContent=transfersOnly?'Свежих публикаций о трансферах в этой ленте сейчас нет.':'Публикации пока не найдены.';return;}
   items.slice(0,(targetId==='homeNews'?5:25)).forEach(a=>{
-   const card=document.createElement('article');card.className='card';
-   const meta=document.createElement('div');meta.className='meta';meta.textContent=transfersOnly?'ТРАНСФЕРНАЯ ТЕМА · СООБЩЕНИЕ СМИ':'НОВОСТИ МИРОВОГО ФУТБОЛА';card.append(meta);
-   const h=document.createElement('h3');h.textContent=a.headline||'Без заголовка';card.append(h);
-   if(a.description){const p=document.createElement('p');p.textContent=a.description;card.append(p);}
-   const link=document.createElement('a');link.href=a.links?.web?.href||a.links?.api?.news?.href||'#';link.target='_blank';link.rel='noopener noreferrer';link.textContent='Читать источник ↗';link.style.cssText='display:inline-block;margin-top:10px;color:var(--green);font-weight:700;text-decoration:none';card.append(link);
-   out.append(card);
+   a.sourceLabel=transfersOnly?'ТРАНСФЕРНАЯ ТЕМА · СООБЩЕНИЕ СМИ':'НОВОСТИ МИРОВОГО ФУТБОЛА';
+   out.append(makeNewsCard(a,true));
   });
  }catch(error){out.textContent='Не удалось загрузить ленту. Проверьте интернет и повторите попытку.';}
 }
+document.getElementById('clearfavorites').addEventListener('click',()=>{setSavedNews([]);renderSavedNews();});
 document.getElementById('loadnews').addEventListener('click',()=>loadFootballNews('newslist'));
 document.getElementById('loadtransfers').addEventListener('click',()=>loadFootballNews('transferlist',true));
 loadFootballNews('homeNews');
+renderSavedNews();
 const dateInput=document.getElementById('matchdate');
 const now=new Date();dateInput.value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
 document.getElementById('loadmatches').onclick=async()=>{
