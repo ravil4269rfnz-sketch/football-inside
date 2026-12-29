@@ -16,7 +16,7 @@ nav{position:fixed;bottom:0;left:0;right:0;background:#09130eF2;backdrop-filter:
 button.action{background:var(--green);color:#102014;border:0;border-radius:12px;padding:11px 15px;font-weight:850;margin-top:5px;cursor:pointer}
 .hidden{display:none}.tagline{color:var(--green);font-weight:700}
 @media(min-width:650px){.grid{grid-template-columns:repeat(4,1fr)}header{padding-top:34px}.brand{font-size:30px}}
-</style></head>
+select,input{display:block;width:100%;background:#18291f;color:#f2f7f3;border:1px solid #34523b;border-radius:10px;padding:10px;margin:6px 0 12px;font:inherit}.tile[data-go]{cursor:pointer}.tile[data-go]:hover{border-color:var(--green)}.score{font-size:20px;font-weight:800;color:var(--green)}</style></head>
 <body>
 <header><div class="brand">FOOTBALL <span>INSIDE</span></div><div class="by">ОТ РАВИЛЯ</div><div class="tag">Весь футбол. Изнутри.</div></header>
 <main>
@@ -24,14 +24,14 @@ button.action{background:var(--green);color:#102014;border:0;border-radius:12px;
 <div class="hero"><div class="eyebrow">ТВОЙ ФУТБОЛЬНЫЙ ЦЕНТР</div><h1>Футбол без границ</h1><p>Новости, трансферы, матчи и аналитика — в одном месте. Следи за игрой глубже.</p><span class="pill">WORLD FOOTBALL</span></div>
 <div class="section-head"><h2>Разделы</h2><span class="muted">FOOTBALL INSIDE</span></div>
 <div class="grid">
-<div class="tile"><span>📰</span><b>Новости</b><small>Главные события</small></div><div class="tile"><span>🔁</span><b>Трансферы</b><small>Слухи и сделки</small></div><div class="tile"><span>⚽</span><b>Матчи</b><small>Счёт и календарь</small></div><div class="tile"><span>📊</span><b>Аналитика</b><small>Статистика и прогнозы</small></div>
+<div class="tile" data-go="news" role="button" tabindex="0"><span>📰</span><b>Новости</b><small>Главные события</small></div><div class="tile" data-go="transfers" role="button" tabindex="0"><span>🔁</span><b>Трансферы</b><small>Слухи и сделки</small></div><div class="tile" data-go="matches" role="button" tabindex="0"><span>⚽</span><b>Матчи</b><small>Счёт и календарь</small></div><div class="tile" data-go="stats" role="button" tabindex="0"><span>📊</span><b>Аналитика</b><small>Статистика и прогнозы</small></div>
 </div>
 <div class="section-head"><h2>Лента</h2><span class="eyebrow">DEMO</span></div>
 <div class="notice">Это первая рабочая версия интерфейса. Прямые новости, результаты матчей и статистика пока не подключены — здесь не показываются выдуманные live-данные.</div>
 <div class="card" style="margin-top:12px"><div class="meta">СЛЕДУЮЩИЙ ЭТАП</div><h3>Подключение футбольных источников</h3><p>Добавим реальные новости, расписание, live-счёт, таблицы лиг и проверяемые трансферные сообщения.</p></div>
 </section>
 <section id="news" class="page hidden"><div class="topline"><div><div class="eyebrow">WORLD FOOTBALL</div><h1>Новости</h1></div></div><div class="notice">Лента новостей появится после подключения проверенных источников. Непроверенные сообщения будем отмечать как слухи.</div></section>
-<section id="matches" class="page hidden"><div class="eyebrow">FIXTURES & RESULTS</div><h1>Матчи</h1><div class="notice">Календарь, результаты и live-счёт подключим через футбольный API. Сейчас актуальные матчи не подменяются демонстрационными данными.</div></section>
+<section id="matches" class="page hidden"><div class="eyebrow">FIXTURES & RESULTS</div><h1>Матчи</h1><div class="card"><label for="league">Турнир</label><select id="league"><option value="uefa.champions">Лига чемпионов</option><option value="eng.1">Англия — Премьер-лига</option><option value="esp.1">Испания — Ла Лига</option><option value="ita.1">Италия — Серия А</option><option value="ger.1">Германия — Бундеслига</option><option value="fra.1">Франция — Лига 1</option></select><label for="matchdate">Дата</label><input type="date" id="matchdate"><button class="action" id="loadmatches">Показать матчи</button></div><div id="matchlist" class="notice">Выберите турнир и дату.</div><p class="muted">Источник: ESPN. Доступность данных зависит от источника.</p></section>
 <section id="transfers" class="page hidden"><div class="eyebrow">TRANSFER CENTER</div><h1>Трансферы</h1><div class="notice">Добавим подтверждённые переходы и слухи с указанием источника и уровня достоверности.</div></section>
 <section id="stats" class="page hidden"><div class="eyebrow">DATA & INSIGHT</div><h1>Аналитика</h1><div class="notice">В этом разделе будут таблицы чемпионатов, статистика команд и игроков, а также прогнозы с вероятностями и объяснением факторов — не гарантии результата.</div></section>
 </main>
@@ -41,5 +41,20 @@ button.action{background:var(--green);color:#102014;border:0;border-radius:12px;
 <script>
 const buttons=[...document.querySelectorAll('nav button')],pages=[...document.querySelectorAll('.page')];
 buttons.forEach(b=>b.addEventListener('click',()=>{pages.forEach(p=>p.classList.toggle('hidden',p.id!==b.dataset.page));buttons.forEach(x=>x.classList.toggle('active',x===b));window.scrollTo({top:0,behavior:'smooth'});}));
+document.querySelectorAll('[data-go]').forEach(t=>{const go=()=>document.querySelector('nav [data-page="'+t.dataset.go+'"]').click();t.addEventListener('click',go);t.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});});
+const dateInput=document.getElementById('matchdate');
+const now=new Date();dateInput.value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+document.getElementById('loadmatches').onclick=async()=>{
+ const out=document.getElementById('matchlist'),league=document.getElementById('league').value;
+ if(!dateInput.value){out.textContent='Выберите дату.';return;}
+ out.textContent='Загрузка…';
+ try{
+ const res=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+encodeURIComponent(league)+'/scoreboard?dates='+dateInput.value.replaceAll('-',''));
+ if(!res.ok)throw Error('HTTP '+res.status);
+ const data=await res.json();out.replaceChildren();
+ if(!data.events?.length){out.textContent='На выбранную дату матчи не найдены.';return;}
+ for(const ev of data.events){const c=ev.competitions?.[0];if(!c)continue;const el=document.createElement('div');el.className='card';const teams=c.competitors||[];const home=teams.find(t=>t.homeAway==='home'),away=teams.find(t=>t.homeAway==='away');const h=document.createElement('h3');h.textContent=(home?.team?.displayName||'Хозяева')+' — '+(away?.team?.displayName||'Гости');el.append(h);const score=document.createElement('div');score.className='score';score.textContent=(home?.score??'–')+' : '+(away?.score??'–');el.append(score);const status=document.createElement('p');status.textContent=c.status?.type?.description||'';el.append(status);out.append(el);}
+ }catch(e){out.textContent='Не удалось загрузить данные. Проверьте соединение и попробуйте снова.';}
+};
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script></body></html>
