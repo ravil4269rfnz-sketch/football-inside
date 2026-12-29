@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07110d"><meta name="description" content="FOOTBALL INSIDE — весь футбол. Изнутри. От Равиля.">
+<link rel="manifest" href="manifest.json">
+<title>FOOTBALL INSIDE — от Равиля</title>
+<style>
+:root{color-scheme:dark;--bg:#07110d;--panel:#101d17;--panel2:#14251c;--green:#b7f36b;--muted:#91a397;--line:#26382d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#1b3927 0,transparent 42%),var(--bg);color:#f2f7f3;font:15px system-ui,-apple-system,Segoe UI,sans-serif;padding-bottom:86px}
+header{padding:24px 18px 16px;max-width:900px;margin:auto}.brand{font-weight:950;letter-spacing:1.5px;font-size:25px}.brand span{color:var(--green)}.by{font-size:11px;color:var(--muted);letter-spacing:2px;margin-top:2px}.tag{color:#c9d7ce;font-size:13px;margin-top:13px}
+main{max-width:900px;margin:auto;padding:0 16px}.topline{display:flex;justify-content:space-between;align-items:center;margin:8px 0 16px}.eyebrow{color:var(--green);font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}
+h1{font-size:25px;margin:0 0 5px}h2{font-size:18px;margin:0}.muted{color:var(--muted)}.hero{background:linear-gradient(135deg,#183a26,#102219 65%,#17251d);border:1px solid #34523b;border-radius:22px;padding:20px;margin-bottom:18px;position:relative;overflow:hidden}.hero:after{content:"⚽";position:absolute;right:12px;bottom:-25px;font-size:100px;opacity:.12}.hero p{color:#c0d0c5;max-width:520px;line-height:1.5}.pill{display:inline-block;border:1px solid #44654b;border-radius:30px;padding:6px 10px;color:var(--green);font-size:11px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:14px 0 20px}.tile,.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px}.tile b{display:block;font-size:20px;margin:6px 0}.tile small{color:var(--muted)}.section-head{display:flex;justify-content:space-between;align-items:center;margin:20px 0 10px}.card{margin-bottom:10px}.card .meta{font-size:11px;color:var(--green);font-weight:800;letter-spacing:.7px}.card h3{font-size:16px;line-height:1.35;margin:7px 0}.card p{color:var(--muted);font-size:13px;line-height:1.45;margin:0}.notice{border:1px dashed #48614e;background:#0e1b14;border-radius:14px;padding:14px;color:#bdcbbf;font-size:13px;line-height:1.5}
+nav{position:fixed;bottom:0;left:0;right:0;background:#09130eF2;backdrop-filter:blur(16px);border-top:1px solid var(--line);display:flex;justify-content:center;padding:9px 5px calc(9px + env(safe-area-inset-bottom));z-index:5}nav button{background:none;border:0;color:#829489;font:11px system-ui;flex:1;max-width:150px;padding:5px 2px;cursor:pointer}nav button strong{display:block;font-size:19px;margin-bottom:2px}nav button.active{color:var(--green)}
+button.action{background:var(--green);color:#102014;border:0;border-radius:12px;padding:11px 15px;font-weight:850;margin-top:5px;cursor:pointer}
+.hidden{display:none}.tagline{color:var(--green);font-weight:700}
+@media(min-width:650px){.grid{grid-template-columns:repeat(4,1fr)}header{padding-top:34px}.brand{font-size:30px}}
+</style></head>
+<body>
+<header><div class="brand">FOOTBALL <span>INSIDE</span></div><div class="by">ОТ РАВИЛЯ</div><div class="tag">Весь футбол. Изнутри.</div></header>
+<main>
+<section id="home" class="page">
+<div class="hero"><div class="eyebrow">ТВОЙ ФУТБОЛЬНЫЙ ЦЕНТР</div><h1>Футбол без границ</h1><p>Новости, трансферы, матчи и аналитика — в одном месте. Следи за игрой глубже.</p><span class="pill">WORLD FOOTBALL</span></div>
+<div class="section-head"><h2>Разделы</h2><span class="muted">FOOTBALL INSIDE</span></div>
+<div class="grid">
+<div class="tile"><span>📰</span><b>Новости</b><small>Главные события</small></div><div class="tile"><span>🔁</span><b>Трансферы</b><small>Слухи и сделки</small></div><div class="tile"><span>⚽</span><b>Матчи</b><small>Счёт и календарь</small></div><div class="tile"><span>📊</span><b>Аналитика</b><small>Статистика и прогнозы</small></div>
+</div>
+<div class="section-head"><h2>Лента</h2><span class="eyebrow">DEMO</span></div>
+<div class="notice">Это первая рабочая версия интерфейса. Прямые новости, результаты матчей и статистика пока не подключены — здесь не показываются выдуманные live-данные.</div>
+<div class="card" style="margin-top:12px"><div class="meta">СЛЕДУЮЩИЙ ЭТАП</div><h3>Подключение футбольных источников</h3><p>Добавим реальные новости, расписание, live-счёт, таблицы лиг и проверяемые трансферные сообщения.</p></div>
+</section>
+<section id="news" class="page hidden"><div class="topline"><div><div class="eyebrow">WORLD FOOTBALL</div><h1>Новости</h1></div></div><div class="notice">Лента новостей появится после подключения проверенных источников. Непроверенные сообщения будем отмечать как слухи.</div></section>
+<section id="matches" class="page hidden"><div class="eyebrow">FIXTURES & RESULTS</div><h1>Матчи</h1><div class="notice">Календарь, результаты и live-счёт подключим через футбольный API. Сейчас актуальные матчи не подменяются демонстрационными данными.</div></section>
+<section id="transfers" class="page hidden"><div class="eyebrow">TRANSFER CENTER</div><h1>Трансферы</h1><div class="notice">Добавим подтверждённые переходы и слухи с указанием источника и уровня достоверности.</div></section>
+<section id="stats" class="page hidden"><div class="eyebrow">DATA & INSIGHT</div><h1>Аналитика</h1><div class="notice">В этом разделе будут таблицы чемпионатов, статистика команд и игроков, а также прогнозы с вероятностями и объяснением факторов — не гарантии результата.</div></section>
+</main>
+<nav>
+<button class="active" data-page="home"><strong>⌂</strong>Главная</button><button data-page="news"><strong>▤</strong>Новости</button><button data-page="matches"><strong>⚽</strong>Матчи</button><button data-page="transfers"><strong>⇄</strong>Трансферы</button><button data-page="stats"><strong>▥</strong>Аналитика</button>
+</nav>
+<script>
+const buttons=[...document.querySelectorAll('nav button')],pages=[...document.querySelectorAll('.page')];
+buttons.forEach(b=>b.addEventListener('click',()=>{pages.forEach(p=>p.classList.toggle('hidden',p.id!==b.dataset.page));buttons.forEach(x=>x.classList.toggle('active',x===b));window.scrollTo({top:0,behavior:'smooth'});}));
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
