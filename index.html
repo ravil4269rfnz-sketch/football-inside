@@ -39,6 +39,10 @@ select,input{display:block;width:100%;background:#18291f;color:#f2f7f3;border:1p
 <div class="section-head"><h2>Лидеры турнира</h2><span class="eyebrow">PLAYER STATS</span></div>
 <div class="card"><label for="leaderleague">Турнир</label><select id="leaderleague"><option value="eng.1">Англия — Премьер-лига</option><option value="esp.1">Испания — Ла Лига</option><option value="ita.1">Италия — Серия А</option><option value="ger.1">Германия — Бундеслига</option><option value="fra.1">Франция — Лига 1</option><option value="uefa.champions">Лига чемпионов</option></select><button class="action" id="loadleaders">Загрузить статистику</button></div>
 <div id="leadersout" class="notice">Здесь появятся лидеры по голам и другим доступным показателям.</div>
+<div class="section-head"><h2>Профили клубов</h2><span class="eyebrow">CLUB HUB</span></div>
+<div class="card"><label for="clubleague">Чемпионат</label><select id="clubleague"><option value="eng.1">Англия — Премьер-лига</option><option value="esp.1">Испания — Ла Лига</option><option value="ita.1">Италия — Серия А</option><option value="ger.1">Германия — Бундеслига</option><option value="fra.1">Франция — Лига 1</option><option value="uefa.champions">Лига чемпионов</option></select><button class="action" id="loadclubs">Загрузить клубы</button><label for="clubselect">Клуб</label><select id="clubselect"><option value="">Сначала загрузите список клубов</option></select><button class="action" id="clubprofile">Открыть профиль</button></div><div id="clubout" class="notice">Здесь будут сведения о клубе и доступные показатели.</div>
+<div class="section-head"><h2>Профиль игрока</h2><span class="eyebrow">PLAYER HUB</span></div>
+<div class="card"><label for="playerleague">Чемпионат</label><select id="playerleague"><option value="eng.1">Англия — Премьер-лига</option><option value="esp.1">Испания — Ла Лига</option><option value="ita.1">Италия — Серия А</option><option value="ger.1">Германия — Бундеслига</option><option value="fra.1">Франция — Лига 1</option><option value="uefa.champions">Лига чемпионов</option></select><label for="playerquery">Имя игрока или фамилия</label><input id="playerquery" placeholder="Например, Erling Haaland"><button class="action" id="searchplayer">Найти игрока</button></div><div id="playerout" class="notice">Введите имя игрока для поиска.</div>
 <div class="section-head"><h2>Центр прогнозов</h2><span class="eyebrow">MATCH INSIGHT</span></div>
 <div class="card"><label for="forecastleague">Турнир</label><select id="forecastleague"><option value="eng.1">Англия — Премьер-лига</option><option value="esp.1">Испания — Ла Лига</option><option value="ita.1">Италия — Серия А</option><option value="ger.1">Германия — Бундеслига</option><option value="fra.1">Франция — Лига 1</option><option value="uefa.champions">Лига чемпионов</option></select><label for="forecastdate">Дата матчей</label><input type="date" id="forecastdate"><button class="action" id="loadforecasts">Рассчитать прогнозы</button></div>
 <div id="forecastout" class="notice">Выберите дату и турнир. Прогноз будет рассчитан по доступным сезонным показателям команд.</div>
@@ -88,6 +92,73 @@ document.getElementById('loadtable').addEventListener('click',async()=>{
   });
  }catch(error){out.textContent='Не удалось получить таблицу от источника. Возможно, турнир или сезон временно недоступен. Попробуйте позже.';}
 });
+let loadedClubs=[];
+document.getElementById('loadclubs').addEventListener('click',async()=>{
+ const league=document.getElementById('clubleague').value,select=document.getElementById('clubselect'),out=document.getElementById('clubout');
+ out.textContent='Загружаем список клубов…';select.replaceChildren();
+ try{
+  const response=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+league+'/teams?limit=100');
+  if(!response.ok)throw Error('Teams unavailable');
+  const data=await response.json();const groups=data.sports?.[0]?.leagues?.[0]?.teams||data.teams||[];
+  loadedClubs=groups.map(x=>x.team||x).filter(t=>t.id&&t.displayName);
+  if(!loadedClubs.length)throw Error('No clubs');
+  loadedClubs.sort((a,b)=>a.displayName.localeCompare(b.displayName));
+  const first=document.createElement('option');first.value='';first.textContent='Выберите клуб';select.append(first);
+  loadedClubs.forEach(team=>{const option=document.createElement('option');option.value=team.id;option.textContent=team.displayName;select.append(option);});
+  out.textContent='Найдено клубов: '+loadedClubs.length+'. Выберите команду и откройте профиль.';
+ }catch(error){out.textContent='Не удалось загрузить список клубов для этого турнира.';}
+});
+document.getElementById('clubprofile').addEventListener('click',async()=>{
+ const id=document.getElementById('clubselect').value,league=document.getElementById('clubleague').value,out=document.getElementById('clubout');
+ if(!id){out.textContent='Сначала выберите клуб.';return;}
+ out.textContent='Загружаем профиль клуба…';
+ try{
+  const response=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+league+'/teams/'+id);
+  if(!response.ok)throw Error('Profile unavailable');
+  const data=await response.json(),team=data.team||data;
+  out.replaceChildren();
+  const title=document.createElement('h2');title.textContent=team.displayName||team.name||'Клуб';out.append(title);
+  if(team.logos?.[0]?.href){const logo=document.createElement('img');logo.src=team.logos[0].href;logo.alt='';logo.style.cssText='width:64px;height:64px;object-fit:contain;margin:10px 0';out.append(logo);}
+  const details=[['Страна',team.location],['Город',team.franchise?.location],['Стадион',team.venue?.fullName],['Основан',team.founded]];
+  details.forEach(([label,value])=>{if(value){const p=document.createElement('p');p.textContent=label+': '+value;out.append(p);}});
+  const link=team.links?.web?.href;
+  if(link){const a=document.createElement('a');a.href=link;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Страница клуба у ESPN ↗';a.style.color='var(--green)';out.append(a);}
+  if(out.children.length===1){const p=document.createElement('p');p.textContent='Источник не предоставил дополнительные сведения по этому клубу.';out.append(p);}
+ }catch(error){out.textContent='Не удалось загрузить профиль клуба. Попробуйте другой турнир или повторите позже.';}
+});
+document.getElementById('searchplayer').addEventListener('click',async()=>{
+ const query=document.getElementById('playerquery').value.trim(),league=document.getElementById('playerleague').value,out=document.getElementById('playerout');
+ if(query.length<2){out.textContent='Введите не менее двух символов.';return;}
+ out.textContent='Ищем игрока…';
+ try{
+  const url='https://site.api.espn.com/apis/site/v2/sports/soccer/'+league+'/athletes?limit=100';
+  const response=await fetch(url);if(!response.ok)throw Error('Athletes unavailable');
+  const data=await response.json();const athletes=data.athletes||data.items||[];
+  const matches=athletes.filter(a=>(a.displayName||a.fullName||'').toLowerCase().includes(query.toLowerCase())).slice(0,10);
+  out.replaceChildren();
+  if(!matches.length){out.textContent='Игрок не найден в доступном списке турнира. Попробуйте фамилию латиницей.';return;}
+  matches.forEach(a=>{
+   const card=document.createElement('div');card.className='card';
+   const h=document.createElement('h3');h.textContent=a.displayName||a.fullName;card.append(h);
+   const btn=document.createElement('button');btn.className='action';btn.textContent='Открыть профиль';
+   btn.addEventListener('click',()=>loadPlayerProfile(league,a.id,out));card.append(btn);out.append(card);
+  });
+ }catch(error){out.textContent='Поиск игроков сейчас недоступен у источника. Попробуйте позже.';}
+});
+async function loadPlayerProfile(league,id,out){
+ out.textContent='Загружаем профиль игрока…';
+ try{
+  const response=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+league+'/athletes/'+id);
+  if(!response.ok)throw Error('Player profile unavailable');
+  const data=await response.json(),player=data.athlete||data;
+  out.replaceChildren();
+  const h=document.createElement('h2');h.textContent=player.displayName||player.fullName||'Игрок';out.append(h);
+  if(player.headshot?.href){const img=document.createElement('img');img.src=player.headshot.href;img.alt='';img.style.cssText='width:92px;height:92px;object-fit:cover;border-radius:14px;margin:10px 0';out.append(img);}
+  [['Позиция',player.position?.displayName||player.position?.name],['Команда',player.team?.displayName],['Гражданство',player.citizenship],['Рост',player.displayHeight],['Вес',player.displayWeight],['Возраст',player.age]].forEach(([label,value])=>{if(value){const p=document.createElement('p');p.textContent=label+': '+value;out.append(p);}});
+  const link=player.links?.web?.href;if(link){const a=document.createElement('a');a.href=link;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Страница игрока у ESPN ↗';a.style.color='var(--green)';out.append(a);}
+  if(out.children.length===1){const p=document.createElement('p');p.textContent='Подробные данные об игроке пока не предоставлены источником.';out.append(p);}
+ }catch(error){out.textContent='Не удалось загрузить профиль игрока.';}
+}
 const forecastDate=document.getElementById('forecastdate');
 const forecastNow=new Date();forecastDate.value=forecastNow.getFullYear()+'-'+String(forecastNow.getMonth()+1).padStart(2,'0')+'-'+String(forecastNow.getDate()).padStart(2,'0');
 function parseTeamRecord(competitor){
