@@ -33,7 +33,11 @@ select,input{display:block;width:100%;background:#18291f;color:#f2f7f3;border:1p
 <section id="news" class="page hidden"><div class="topline"><div><div class="eyebrow">WORLD FOOTBALL</div><h1>Новости</h1></div><button class="action" id="loadnews">Обновить</button></div><div id="newslist" class="notice">Нажмите «Обновить», чтобы загрузить публикации.</div><p class="muted">Источник: ESPN. Публикации открываются на сайте первоисточника.</p></section>
 <section id="matches" class="page hidden"><div class="eyebrow">FIXTURES & RESULTS</div><h1>Матчи</h1><div class="card"><label for="league">Турнир</label><select id="league"><option value="uefa.champions">Лига чемпионов</option><option value="eng.1">Англия — Премьер-лига</option><option value="esp.1">Испания — Ла Лига</option><option value="ita.1">Италия — Серия А</option><option value="ger.1">Германия — Бундеслига</option><option value="fra.1">Франция — Лига 1</option></select><label for="matchdate">Дата</label><input type="date" id="matchdate"><button class="action" id="loadmatches">Показать матчи</button></div><div id="matchlist" class="notice">Выберите турнир и дату.</div><p class="muted">Источник: ESPN. Доступность данных зависит от источника.</p></section>
 <section id="transfers" class="page hidden"><div class="topline"><div><div class="eyebrow">TRANSFER CENTER</div><h1>Трансферы</h1></div><button class="action" id="loadtransfers">Обновить</button></div><div id="transferlist" class="notice">Загрузите свежие публикации. Материалы о переходах будут отобраны по теме и помечены как сообщения СМИ, а не как подтверждённые сделки.</div><p class="muted">Источник: ESPN. Слухи не считаются подтверждёнными трансферами.</p></section>
-<section id="stats" class="page hidden"><div class="eyebrow">DATA & INSIGHT</div><h1>Аналитика</h1><div class="notice">В этом разделе будут таблицы чемпионатов, статистика команд и игроков, а также прогнозы с вероятностями и объяснением факторов — не гарантии результата.</div></section>
+<section id="stats" class="page hidden"><div class="eyebrow">DATA & INSIGHT</div><h1>Аналитика</h1>
+<div class="card"><h2>Таблица чемпионата</h2><label for="tableleague">Выберите турнир</label><select id="tableleague"><option value="eng.1">Англия — Премьер-лига</option><option value="esp.1">Испания — Ла Лига</option><option value="ita.1">Италия — Серия А</option><option value="ger.1">Германия — Бундеслига</option><option value="fra.1">Франция — Лига 1</option><option value="uefa.champions">Лига чемпионов</option></select><button class="action" id="loadtable">Загрузить таблицу</button></div>
+<div id="tableout" class="notice">Выберите турнир и нажмите «Загрузить таблицу».</div>
+<div class="section-head"><h2>Прогнозы</h2><span class="eyebrow">INSIGHT</span></div><div class="notice">Следующий шаг — расчёт вероятностей исходов на основе формы команд, домашних/выездных результатов и статистики. Прогнозы будут сопровождаться объяснением факторов и не являются гарантией результата.</div>
+</section>
 </main>
 <nav>
 <button class="active" data-page="home"><strong>⌂</strong>Главная</button><button data-page="news"><strong>▤</strong>Новости</button><button data-page="matches"><strong>⚽</strong>Матчи</button><button data-page="transfers"><strong>⇄</strong>Трансферы</button><button data-page="stats"><strong>▥</strong>Аналитика</button>
@@ -42,6 +46,42 @@ select,input{display:block;width:100%;background:#18291f;color:#f2f7f3;border:1p
 const buttons=[...document.querySelectorAll('nav button')],pages=[...document.querySelectorAll('.page')];
 buttons.forEach(b=>b.addEventListener('click',()=>{pages.forEach(p=>p.classList.toggle('hidden',p.id!==b.dataset.page));buttons.forEach(x=>x.classList.toggle('active',x===b));window.scrollTo({top:0,behavior:'smooth'});}));
 document.querySelectorAll('[data-go]').forEach(t=>{const go=()=>document.querySelector('nav [data-page="'+t.dataset.go+'"]').click();t.addEventListener('click',go);t.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});});
+function findStandingsGroups(node,groups=[]){
+ if(!node||typeof node!=='object')return groups;
+ if(Array.isArray(node.entries)&&node.entries.length)groups.push(node);
+ for(const value of Object.values(node))if(value&&typeof value==='object')findStandingsGroups(value,groups);
+ return groups;
+}
+document.getElementById('loadtable').addEventListener('click',async()=>{
+ const out=document.getElementById('tableout'),league=document.getElementById('tableleague').value;
+ out.textContent='Загружаем турнирную таблицу…';
+ try{
+  const response=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+league+'/scoreboard');
+  if(!response.ok)throw Error('HTTP '+response.status);
+  const scoreboard=await response.json();
+  const season=scoreboard.season?.year;
+  const url='https://site.api.espn.com/apis/site/v2/sports/soccer/'+league+'/standings'+(season?'?season='+season:'');
+  const tableResponse=await fetch(url);if(!tableResponse.ok)throw Error('HTTP '+tableResponse.status);
+  const data=await tableResponse.json();const groups=findStandingsGroups(data);
+  if(!groups.length)throw Error('No standings');
+  out.replaceChildren();
+  groups.forEach(group=>{
+   const heading=document.createElement('h3');heading.textContent=group.name||group.group?.name||'Турнирная таблица';out.append(heading);
+   const table=document.createElement('div');table.style.overflowX='auto';
+   const t=document.createElement('table');t.style.cssText='width:100%;border-collapse:collapse;font-size:12px;min-width:340px';
+   const head=document.createElement('tr');
+   ['#','Команда','И','В','Н','П','О'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:8px 5px;text-align:left;color:var(--green);border-bottom:1px solid var(--line)';head.append(th);});t.append(head);
+   group.entries.forEach((entry,index)=>{
+    const stats=Object.fromEntries((entry.stats||[]).map(x=>[x.name,x.value]));
+    const team=entry.team?.displayName||entry.team?.name||'Команда';
+    const tr=document.createElement('tr');
+    const values=[index+1,team,stats.gamesPlayed??stats.matchesPlayed??'—',stats.wins??'—',stats.ties??stats.draws??'—',stats.losses??'—',stats.points??'—'];
+    values.forEach((value,i)=>{const td=document.createElement('td');td.textContent=value;td.style.cssText='padding:9px 5px;border-bottom:1px solid var(--line);'+(i===1?'font-weight:700;':'');tr.append(td);});t.append(tr);
+   });
+   table.append(t);out.append(table);
+  });
+ }catch(error){out.textContent='Не удалось получить таблицу от источника. Возможно, турнир или сезон временно недоступен. Попробуйте позже.';}
+});
 async function loadFootballNews(targetId, transfersOnly=false){
  const out=document.getElementById(targetId);out.textContent='Загрузка публикаций…';
  try{
