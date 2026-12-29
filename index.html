@@ -39,7 +39,10 @@ select,input{display:block;width:100%;background:#18291f;color:#f2f7f3;border:1p
 <div class="section-head"><h2>Лидеры турнира</h2><span class="eyebrow">PLAYER STATS</span></div>
 <div class="card"><label for="leaderleague">Турнир</label><select id="leaderleague"><option value="eng.1">Англия — Премьер-лига</option><option value="esp.1">Испания — Ла Лига</option><option value="ita.1">Италия — Серия А</option><option value="ger.1">Германия — Бундеслига</option><option value="fra.1">Франция — Лига 1</option><option value="uefa.champions">Лига чемпионов</option></select><button class="action" id="loadleaders">Загрузить статистику</button></div>
 <div id="leadersout" class="notice">Здесь появятся лидеры по голам и другим доступным показателям.</div>
-<div class="section-head"><h2>Прогнозы</h2><span class="eyebrow">INSIGHT</span></div><div class="notice">Следующий шаг — расчёт вероятностей исходов на основе формы команд, домашних/выездных результатов и статистики. Прогнозы будут сопровождаться объяснением факторов и не являются гарантией результата.</div>
+<div class="section-head"><h2>Центр прогнозов</h2><span class="eyebrow">MATCH INSIGHT</span></div>
+<div class="card"><label for="forecastleague">Турнир</label><select id="forecastleague"><option value="eng.1">Англия — Премьер-лига</option><option value="esp.1">Испания — Ла Лига</option><option value="ita.1">Италия — Серия А</option><option value="ger.1">Германия — Бундеслига</option><option value="fra.1">Франция — Лига 1</option><option value="uefa.champions">Лига чемпионов</option></select><label for="forecastdate">Дата матчей</label><input type="date" id="forecastdate"><button class="action" id="loadforecasts">Рассчитать прогнозы</button></div>
+<div id="forecastout" class="notice">Выберите дату и турнир. Прогноз будет рассчитан по доступным сезонным показателям команд.</div>
+<p class="muted">Это ориентировочная статистическая оценка, а не букмекерские коэффициенты и не гарантия результата. При недостатке данных прогноз не показывается.</p>
 </section>
 </main>
 <nav>
@@ -84,6 +87,53 @@ document.getElementById('loadtable').addEventListener('click',async()=>{
    table.append(t);out.append(table);
   });
  }catch(error){out.textContent='Не удалось получить таблицу от источника. Возможно, турнир или сезон временно недоступен. Попробуйте позже.';}
+});
+const forecastDate=document.getElementById('forecastdate');
+const forecastNow=new Date();forecastDate.value=forecastNow.getFullYear()+'-'+String(forecastNow.getMonth()+1).padStart(2,'0')+'-'+String(forecastNow.getDate()).padStart(2,'0');
+function parseTeamRecord(competitor){
+ const record=(competitor.records||[]).find(r=>r.type==='total')||(competitor.records||[])[0];
+ if(!record)return null;
+ const summary=record.summary||'';
+ const m=summary.match(/(\\d+)\\s*[-–]\\s*(\\d+)\\s*[-–]\\s*(\\d+)/);
+ if(!m)return null;
+ const wins=+m[1],draws=+m[2],losses=+m[3],games=wins+draws+losses;
+ return games>=3?{wins,draws,losses,games,winRate:wins/games,drawRate:draws/games,summary}:null;
+}
+function estimateOutcome(home,away){
+ const difference=home.winRate-away.winRate;
+ let draw=Math.max(.14,Math.min(.30,.27-Math.abs(difference)*.18));
+ let homeWin=Math.max(.08,Math.min(.78,.38+difference*.52));
+ let awayWin=1-draw-homeWin;
+ if(awayWin<.08){homeWin=1-draw-.08;awayWin=.08;}
+ return [homeWin,draw,awayWin].map(v=>Math.round(v*100));
+}
+document.getElementById('loadforecasts').addEventListener('click',async()=>{
+ const out=document.getElementById('forecastout'),league=document.getElementById('forecastleague').value,date=forecastDate.value;
+ if(!date){out.textContent='Выберите дату матчей.';return;}
+ out.textContent='Получаем матчи и показатели команд…';
+ try{
+  const response=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+league+'/scoreboard?dates='+date.replaceAll('-',''));
+  if(!response.ok)throw Error('Scoreboard unavailable');
+  const data=await response.json();out.replaceChildren();
+  const events=(data.events||[]).filter(ev=>ev.competitions?.[0]?.competitors?.length>=2);
+  if(!events.length){out.textContent='На эту дату матчи не найдены. Выберите дату с запланированными играми.';return;}
+  let shown=0;
+  events.forEach(ev=>{
+   const comp=ev.competitions[0],home=comp.competitors.find(t=>t.homeAway==='home'),away=comp.competitors.find(t=>t.homeAway==='away');
+   if(!home||!away)return;
+   const hr=parseTeamRecord(home),ar=parseTeamRecord(away);
+   const card=document.createElement('div');card.className='card';
+   const title=document.createElement('h3');title.textContent=(home.team?.displayName||'Хозяева')+' — '+(away.team?.displayName||'Гости');card.append(title);
+   if(!hr||!ar){const note=document.createElement('p');note.textContent='Недостаточно сезонной статистики для расчёта надёжной оценки.';card.append(note);out.append(card);return;}
+   const probs=estimateOutcome(hr,ar);
+   const result=document.createElement('div');result.style.cssText='display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:10px 0';
+   [['Победа хозяев',probs[0]],['Ничья',probs[1]],['Победа гостей',probs[2]]].forEach(([label,value])=>{const box=document.createElement('div');box.style.cssText='background:var(--panel2);border-radius:10px;padding:9px 5px;text-align:center';const strong=document.createElement('strong');strong.className='score';strong.textContent=value+'%';const small=document.createElement('div');small.style.cssText='font-size:10px;color:var(--muted);margin-top:4px';small.textContent=label;box.append(strong,small);result.append(box);});
+   card.append(result);
+   const explain=document.createElement('p');explain.textContent='Основа: сезонный баланс '+hr.summary+' у хозяев и '+ar.summary+' у гостей; модель учитывает преимущество своего поля. Это упрощённая оценка по победам/ничьим/поражениям.';card.append(explain);
+   out.append(card);shown++;
+  });
+  if(!shown&&events.length===0)out.textContent='Для выбранной даты нет подходящих матчей.';
+ }catch(error){out.textContent='Не удалось получить данные для прогноза. Проверьте соединение и попробуйте позже.';}
 });
 document.getElementById('loadleaders').addEventListener('click',async()=>{
  const out=document.getElementById('leadersout'),league=document.getElementById('leaderleague').value;
