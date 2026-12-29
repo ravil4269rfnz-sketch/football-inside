@@ -17,5 +17,8 @@
 ## Технологии
 Чистые HTML, CSS и JavaScript. PWA manifest, service worker, адаптивный интерфейс и кеширование оболочки приложения.
 
+## Публикация
+Сайт публикуется через единый GitHub Actions workflow в GitHub Pages.
+
 ## Запуск
 Откройте GitHub Pages: https://ravil4269rfnz-sketch.github.io/football-inside/
