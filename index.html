@@ -94,7 +94,7 @@ function parseTeamRecord(competitor){
  const record=(competitor.records||[]).find(r=>r.type==='total')||(competitor.records||[])[0];
  if(!record)return null;
  const summary=record.summary||'';
- const m=summary.match(/(\\d+)\\s*[-–]\\s*(\\d+)\\s*[-–]\\s*(\\d+)/);
+ const m=summary.match(/(\d+)\s*[-–]\s*(\d+)\s*[-–]\s*(\d+)/);
  if(!m)return null;
  const wins=+m[1],draws=+m[2],losses=+m[3],games=wins+draws+losses;
  return games>=3?{wins,draws,losses,games,winRate:wins/games,drawRate:draws/games,summary}:null;
