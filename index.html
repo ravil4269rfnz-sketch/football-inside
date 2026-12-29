@@ -101,7 +101,7 @@ document.getElementById('loadleaders').addEventListener('click',async()=>{
    leaders.slice(0,10).forEach((item,index)=>{
     const row=document.createElement('div');row.style.cssText='display:flex;justify-content:space-between;gap:12px;padding:9px 2px;border-bottom:1px solid var(--line)';
     const player=document.createElement('span');player.textContent=(index+1)+'. '+(item.athlete?.displayName||item.athlete?.fullName||item.name||'Игрок');
-    const value=document.createElement('strong');value.style.color='var(--green)';value.textContent=item.displayValue||item.value??'—';
+    const value=document.createElement('strong');value.style.color='var(--green)';value.textContent=item.displayValue??item.value??'—';
     row.append(player,value);out.append(row);
    });
   });
