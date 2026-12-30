@@ -82,13 +82,13 @@ document.getElementById('loadtable').addEventListener('click',async()=>{
    const table=document.createElement('div');table.style.overflowX='auto';
    const t=document.createElement('table');t.style.cssText='width:100%;border-collapse:collapse;font-size:12px;min-width:340px';
    const head=document.createElement('tr');
-   ['#','Команда','И','В','Н','П','О'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:8px 5px;text-align:left;color:var(--green);border-bottom:1px solid var(--line)';head.append(th);});t.append(head);
+   ['#','Эмблема','Команда','И','В','Н','П','РМ','О'].forEach(label=>{const th=document.createElement('th');th.textContent=label;th.style.cssText='padding:8px 5px;text-align:left;color:var(--green);border-bottom:1px solid var(--line)';head.append(th);});t.append(head);
    group.entries.forEach((entry,index)=>{
     const stats=Object.fromEntries((entry.stats||[]).map(x=>[x.name,x.value]));
     const team=entry.team?.displayName||entry.team?.name||'Команда';
     const tr=document.createElement('tr');
-    const values=[index+1,team,stats.gamesPlayed??stats.matchesPlayed??'—',stats.wins??'—',stats.ties??stats.draws??'—',stats.losses??'—',stats.points??'—'];
-    values.forEach((value,i)=>{const td=document.createElement('td');td.textContent=value;td.style.cssText='padding:9px 5px;border-bottom:1px solid var(--line);'+(i===1?'font-weight:700;':'');tr.append(td);});t.append(tr);
+    const values=[index+1,null,team,stats.gamesPlayed??stats.matchesPlayed??'—',stats.wins??'—',stats.ties??stats.draws??'—',stats.losses??'—',stats.pointDifferential??stats.goalDifference??'—',stats.points??'—'];
+    values.forEach((value,i)=>{const td=document.createElement('td');td.style.cssText='padding:9px 5px;border-bottom:1px solid var(--line);'+(i===2?'font-weight:700;':'');if(i===1){const logo=entry.team?.logos?.[0]?.href||entry.team?.logo;if(logo){const img=document.createElement('img');img.src=logo;img.alt='';img.loading='lazy';img.style.cssText='width:24px;height:24px;object-fit:contain';img.onerror=()=>img.remove();td.append(img);}}else td.textContent=value;tr.append(td);});t.append(tr);
    });
    table.append(t);out.append(table);
   });
