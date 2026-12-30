@@ -314,14 +314,22 @@ function makeNewsCard(a,allowSave=true){
  const url=a.url||a.links?.web?.href||a.links?.api?.news?.href||'#';
  const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Читать источник ↗';link.style.cssText='display:inline-block;margin-top:10px;color:var(--green);font-weight:700;text-decoration:none';card.append(link);
  const saved=getSavedNews().some(x=>x.url===url);
- const save=document.createElement('button');save.className='action';save.style.marginLeft='8px';save.textContent=saved?'★ Сохранено':'☆ В избранное';
+ const save=document.createElement('button');save.className='action';save.style.marginLeft='8px';
+ save.textContent=allowSave?(saved?'★ Сохранено':'☆ В избранное'):'Удалить из избранного';
  save.addEventListener('click',()=>{
   let items=getSavedNews();
-  if(items.some(x=>x.url===url)){items=items.filter(x=>x.url!==url);save.textContent='☆ В избранное';}
-  else{items.unshift({headline:a.headline||'Без заголовка',description:a.description||'',url,sourceLabel:a.sourceLabel||'НОВОСТИ МИРОВОГО ФУТБОЛА',savedAt:Date.now()});save.textContent='★ Сохранено';}
-  setSavedNews(items);if(document.getElementById('favorites').classList.contains('hidden')===false)renderSavedNews();
+  if(!allowSave||items.some(x=>x.url===url)){
+   items=items.filter(x=>x.url!==url);
+   setSavedNews(items);
+   if(allowSave){save.textContent='☆ В избранное';if(document.getElementById('favorites').classList.contains('hidden')===false)renderSavedNews();}
+   else renderSavedNews();
+   return;
+  }
+  if(url==='#'){save.textContent='Нельзя сохранить без ссылки';return;}
+  items.unshift({headline:a.headline||'Без заголовка',description:a.description||'',url,sourceLabel:a.sourceLabel||'НОВОСТИ МИРОВОГО ФУТБОЛА',savedAt:Date.now()});
+  setSavedNews(items);save.textContent='★ Сохранено';
  });
- if(allowSave)card.append(save);
+ card.append(save);
  return card;
 }
 async function loadFootballNews(targetId, transfersOnly=false){
