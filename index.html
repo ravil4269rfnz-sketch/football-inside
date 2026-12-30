@@ -142,6 +142,8 @@ document.getElementById('searchplayer').addEventListener('click',async()=>{
   matches.forEach(a=>{
    const card=document.createElement('div');card.className='card';
    const h=document.createElement('h3');h.textContent=a.displayName||a.fullName;card.append(h);
+   const photo=a.headshot?.href||a.headshot?.url;if(photo){const img=document.createElement('img');img.src=photo;img.alt='';img.loading='lazy';img.style.cssText='width:58px;height:58px;object-fit:cover;border-radius:12px;margin:6px 0';img.onerror=()=>img.remove();card.append(img);}
+   const meta=[a.position?.displayName||a.position?.name,a.team?.displayName].filter(Boolean);if(meta.length){const p=document.createElement('p');p.className='muted';p.textContent=meta.join(' · ');card.append(p);}
    const btn=document.createElement('button');btn.className='action';btn.textContent='Открыть профиль';
    btn.addEventListener('click',()=>loadPlayerProfile(league,a.id,out));card.append(btn);out.append(card);
   });
