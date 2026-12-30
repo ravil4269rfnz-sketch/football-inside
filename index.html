@@ -72,7 +72,7 @@ document.getElementById('loadtable').addEventListener('click',async()=>{
   if(!response.ok)throw Error('HTTP '+response.status);
   const scoreboard=await response.json();
   const season=scoreboard.season?.year;
-  const url='https://site.api.espn.com/apis/site/v2/sports/soccer/'+league+'/standings'+(season?'?season='+season:'');
+  const url='https://site.api.espn.com/apis/v2/sports/soccer/'+league+'/standings'+(season?'?season='+season:'');
   const tableResponse=await fetch(url);if(!tableResponse.ok)throw Error('HTTP '+tableResponse.status);
   const data=await tableResponse.json();const groups=findStandingsGroups(data);
   if(!groups.length)throw Error('No standings');
