@@ -120,8 +120,8 @@ document.getElementById('clubprofile').addEventListener('click',async()=>{
   const data=await response.json(),team=data.team||data;
   out.replaceChildren();
   const title=document.createElement('h2');title.textContent=team.displayName||team.name||'Клуб';out.append(title);
-  if(team.logos?.[0]?.href){const logo=document.createElement('img');logo.src=team.logos[0].href;logo.alt='';logo.style.cssText='width:64px;height:64px;object-fit:contain;margin:10px 0';out.append(logo);}
-  const details=[['Страна',team.location],['Город',team.franchise?.location],['Стадион',team.venue?.fullName],['Основан',team.founded]];
+  if(team.logos?.[0]?.href){const logo=document.createElement('img');logo.src=team.logos[0].href;logo.alt='';logo.style.cssText='width:76px;height:76px;object-fit:contain;margin:10px 0';out.append(logo);}
+  const details=[['Страна',team.location],['Город',team.franchise?.location],['Стадион',team.venue?.fullName],['Вместимость',team.venue?.capacity?Number(team.venue.capacity).toLocaleString('ru-RU')+' мест':''],['Основан',team.founded],['Прозвище',team.nickname],['Цвета',Array.isArray(team.color)?team.color.join(', '):team.color],['Тренер',team.coach?.displayName||team.coach?.fullName]];
   details.forEach(([label,value])=>{if(value){const p=document.createElement('p');p.textContent=label+': '+value;out.append(p);}});
   const link=team.links?.web?.href;
   if(link){const a=document.createElement('a');a.href=link;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Страница клуба у ESPN ↗';a.style.color='var(--green)';out.append(a);}
