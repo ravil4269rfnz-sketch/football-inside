@@ -117,13 +117,22 @@ async function loadTeamRoster(league,id,out){
  if(existing){existing.remove();return;}
  const section=document.createElement('div');section.dataset.roster='true';section.className='card';section.textContent='Загружаем состав команды…';out.append(section);
  try{
-  const response=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+league+'/teams/'+id+'/roster');
+  const response=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+league+'/teams/'+id+'/roster?limit=500');
   if(!response.ok)throw Error('Roster unavailable');
   const data=await response.json();
-  const athletes=data.athletes||data.roster||data.items||[];
+  const root=data.athletes??data.roster??data.items??data;
+  const collectPlayers=(node,depth=0)=>{
+   if(depth>6||!node)return [];
+   if(Array.isArray(node))return node.flatMap(item=>collectPlayers(item,depth+1));
+   if(typeof node!=='object')return [];
+   if(node.athlete&&typeof node.athlete==='object')return collectPlayers(node.athlete,depth+1);
+   if(node.id&&(node.fullName||node.displayName||node.name))return [node];
+   return ['athletes','roster','items','entries','groups','positions','members'].flatMap(key=>node[key]?collectPlayers(node[key],depth+1):[]);
+  };
   section.replaceChildren();
   const heading=document.createElement('h3');heading.textContent='Состав команды';section.append(heading);
-  const players=athletes.flatMap(group=>group.items||group.athletes||[group]).filter(p=>p&&p.id&&(p.fullName||p.displayName||p.name));
+  const seen=new Set();
+  const players=collectPlayers(root).filter(player=>{const key=String(player.id);if(seen.has(key))return false;seen.add(key);return true;});
   if(!players.length){section.textContent='Источник пока не предоставил список игроков этого клуба.';return;}
   players.forEach(player=>{
    const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)';
