@@ -282,21 +282,39 @@ document.getElementById('loadleaders').addEventListener('click',async()=>{
  try{
   const response=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+league+'/leaders?count=10');
   if(!response.ok)throw Error('HTTP '+response.status);
-  const data=await response.json();const categories=data.leaders||data.categories||[];
+  const data=await response.json();
+  const collectCategories=(node,depth=0)=>{
+   if(depth>7||!node)return [];
+   if(Array.isArray(node))return node.flatMap(item=>collectCategories(item,depth+1));
+   if(typeof node!=='object')return [];
+   const raw=node.leaders??node.leader;
+   if(raw){
+    const entries=Array.isArray(raw)?raw:[raw];
+    if(entries.some(item=>item&&typeof item==='object'&&(item.athlete||item.displayValue!==undefined||item.value!==undefined||item.name)))return [{category:node,leaders:entries}];
+   }
+   return ['categories','leaders','stats','statistics','items','splits','groups'].flatMap(key=>node[key]?collectCategories(node[key],depth+1):[]);
+  };
+  const categories=collectCategories(data.leaders??data.categories??data);
   out.replaceChildren();
   if(!categories.length)throw Error('No leader categories');
-  categories.forEach(category=>{
-   const leaders=category.leaders||category.leader||[];
-   if(!leaders.length)return;
-   const h=document.createElement('h3');h.textContent=category.displayName||category.name||'Показатель';out.append(h);
-   leaders.slice(0,10).forEach((item,index)=>{
-    const row=document.createElement('div');row.style.cssText='display:flex;justify-content:space-between;gap:12px;padding:9px 2px;border-bottom:1px solid var(--line)';
-    const player=document.createElement('span');player.textContent=(index+1)+'. '+(item.athlete?.displayName||item.athlete?.fullName||item.name||'Игрок');
-    const value=document.createElement('strong');value.style.color='var(--green)';value.textContent=item.displayValue??item.value??'—';
-    row.append(player,value);out.append(row);
+  let rendered=0;
+  categories.forEach(({category,leaders})=>{
+   const entries=leaders.filter(item=>item&&typeof item==='object').slice(0,10);
+   if(!entries.length)return;
+   const h=document.createElement('h3');h.textContent=category.displayName||category.name||category.abbreviation||'Показатель';out.append(h);
+   entries.forEach((item,index)=>{
+    const athlete=item.athlete||item.player||{};
+    const row=document.createElement('div');row.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 2px;border-bottom:1px solid var(--line)';
+    const info=document.createElement('div');info.style.minWidth='0';
+    const player=document.createElement('strong');player.textContent=(index+1)+'. '+(athlete.displayName||athlete.fullName||item.name||item.displayName||'Игрок');info.append(player);
+    const team=athlete.team?.displayName||item.team?.displayName;
+    const position=athlete.position?.displayName||athlete.position?.name;
+    if(team||position){const meta=document.createElement('div');meta.className='muted';meta.textContent=[team,position].filter(Boolean).join(' · ');info.append(meta);}
+    const value=document.createElement('strong');value.style.color='var(--green)';value.textContent=item.displayValue??item.value??item.statistics?.displayValue??'—';
+    row.append(info,value);out.append(row);rendered++;
    });
   });
-  if(!out.children.length)throw Error('Empty leaders');
+  if(!rendered)throw Error('Empty leaders');
  }catch(error){out.textContent='Статистика игроков для этого турнира сейчас недоступна у источника. Попробуйте другой чемпионат или повторите позже.';}
 });
 function getSavedNews(){try{return JSON.parse(localStorage.getItem('footballInsideSavedNews')||'[]');}catch(e){return[];}}
