@@ -158,7 +158,21 @@ async function loadPlayerProfile(league,id,out){
   out.replaceChildren();
   const h=document.createElement('h2');h.textContent=player.displayName||player.fullName||'Игрок';out.append(h);
   if(player.headshot?.href){const img=document.createElement('img');img.src=player.headshot.href;img.alt='';img.style.cssText='width:92px;height:92px;object-fit:cover;border-radius:14px;margin:10px 0';out.append(img);}
-  [['Позиция',player.position?.displayName||player.position?.name],['Команда',player.team?.displayName],['Гражданство',player.citizenship],['Рост',player.displayHeight],['Вес',player.displayWeight],['Возраст',player.age]].forEach(([label,value])=>{if(value){const p=document.createElement('p');p.textContent=label+': '+value;out.append(p);}});
+  const birthDate=player.dateOfBirth?new Date(player.dateOfBirth).toLocaleDateString('ru-RU'):'';
+  const birthPlace=[player.birthPlace?.city,player.birthPlace?.country].filter(Boolean).join(', ');
+  const details=[['Позиция',player.position?.displayName||player.position?.name],['Команда',player.team?.displayName],['Номер',player.jersey],['Гражданство',player.citizenship],['Дата рождения',birthDate],['Место рождения',birthPlace],['Рост',player.displayHeight],['Вес',player.displayWeight],['Возраст',player.age]];
+  details.forEach(([label,value])=>{if(value!==undefined&&value!==null&&value!==''){const p=document.createElement('p');p.textContent=label+': '+value;out.append(p);}});
+  const statGroups=player.statistics?.splits?.categories||player.statisticsSummary?.statistics||[];
+  if(Array.isArray(statGroups)&&statGroups.length){
+   const heading=document.createElement('h3');heading.textContent='Статистика';out.append(heading);
+   statGroups.forEach(group=>{
+    const groupTitle=group.displayName||group.name||'Показатели';
+    const metrics=group.stats||group.statistics||[];
+    if(!Array.isArray(metrics)||!metrics.length)return;
+    const sub=document.createElement('p');sub.textContent=groupTitle;sub.style.fontWeight='700';out.append(sub);
+    metrics.slice(0,12).forEach(stat=>{const label=stat.displayName||stat.name,value=stat.displayValue??stat.value;if(label&&value!==undefined){const p=document.createElement('p');p.textContent=label+': '+value;out.append(p);}});
+   });
+  }
   const link=player.links?.web?.href;if(link){const a=document.createElement('a');a.href=link;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Страница игрока у ESPN ↗';a.style.color='var(--green)';out.append(a);}
   if(out.children.length===1){const p=document.createElement('p');p.textContent='Подробные данные об игроке пока не предоставлены источником.';out.append(p);}
  }catch(error){out.textContent='Не удалось загрузить профиль игрока.';}
