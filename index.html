@@ -97,20 +97,35 @@ document.getElementById('loadtable').addEventListener('click',async()=>{
  }catch(error){out.textContent='Не удалось получить таблицу от источника. Возможно, турнир или сезон временно недоступен. Попробуйте позже.';}
 });
 let loadedClubs=[];
+document.getElementById('clubleague').addEventListener('change',()=>{
+ loadedClubs=[];
+ const select=document.getElementById('clubselect');select.replaceChildren();
+ const option=document.createElement('option');option.value='';option.textContent='Сначала загрузите список клубов';select.append(option);
+ document.getElementById('clubout').textContent='Выберите турнир и загрузите список его клубов.';
+});
 document.getElementById('loadclubs').addEventListener('click',async()=>{
  const league=document.getElementById('clubleague').value,select=document.getElementById('clubselect'),out=document.getElementById('clubout');
- out.textContent='Загружаем список клубов…';select.replaceChildren();
+ out.textContent='Загружаем список клубов…';select.replaceChildren();loadedClubs=[];
  try{
   const response=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+league+'/teams?limit=100');
   if(!response.ok)throw Error('Teams unavailable');
-  const data=await response.json();const groups=data.sports?.[0]?.leagues?.[0]?.teams||data.teams||[];
-  loadedClubs=groups.map(x=>x.team||x).filter(t=>t.id&&t.displayName);
+  const data=await response.json();
+  const collectTeams=(node,depth=0)=>{
+   if(depth>6||!node)return [];
+   if(Array.isArray(node))return node.flatMap(item=>collectTeams(item,depth+1));
+   if(typeof node!=='object')return [];
+   if(node.team&&typeof node.team==='object')return collectTeams(node.team,depth+1);
+   if(node.id&&(node.displayName||node.name))return [node];
+   return ['sports','leagues','teams','items','children','entries','groups'].flatMap(key=>node[key]?collectTeams(node[key],depth+1):[]);
+  };
+  loadedClubs=collectTeams(data);
+  const unique=new Map();loadedClubs.forEach(team=>unique.set(String(team.id),team));loadedClubs=[...unique.values()];
   if(!loadedClubs.length)throw Error('No clubs');
-  loadedClubs.sort((a,b)=>a.displayName.localeCompare(b.displayName));
+  loadedClubs.sort((a,b)=>(a.displayName||a.name).localeCompare(b.displayName||b.name));
   const first=document.createElement('option');first.value='';first.textContent='Выберите клуб';select.append(first);
-  loadedClubs.forEach(team=>{const option=document.createElement('option');option.value=team.id;option.textContent=team.displayName;select.append(option);});
+  loadedClubs.forEach(team=>{const option=document.createElement('option');option.value=team.id;option.textContent=team.displayName||team.name;select.append(option);});
   out.textContent='Найдено клубов: '+loadedClubs.length+'. Выберите команду и откройте профиль.';
- }catch(error){out.textContent='Не удалось загрузить список клубов для этого турнира.';}
+ }catch(error){const first=document.createElement('option');first.value='';first.textContent='Список клубов недоступен';select.append(first);out.textContent='Не удалось загрузить список клубов для этого турнира.';}
 });
 async function loadTeamRoster(league,id,out){
  const existing=out.querySelector('[data-roster]');
